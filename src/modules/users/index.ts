@@ -1,2 +1,1 @@
-// Users module placeholder
-export const usersModule = { name: 'users' };
+export { default as usersRoutes } from './users.routes';

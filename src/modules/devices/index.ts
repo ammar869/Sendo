@@ -1,2 +1,1 @@
-// Devices module placeholder
-export const devicesModule = { name: 'devices' };
+export { default as devicesRoutes } from './devices.routes';

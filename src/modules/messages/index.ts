@@ -1,2 +1,1 @@
-// Messages module placeholder
-export const messagesModule = { name: 'messages' };
+export { default as messagesRoutes } from './messages.routes';

@@ -1,2 +1,1 @@
-// Notifications module placeholder
-export const notificationsModule = { name: 'notifications' };
+export { default as notificationsRoutes } from './notifications.routes';
