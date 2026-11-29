@@ -1,10 +1,13 @@
 import { Request, Response } from 'express';
-import * as controller from '../../modules/auth/auth.controller';
+import { signupHandler, loginHandler, logoutHandler, meHandler } from '../../modules/auth/auth.controller';
 import * as service from '../../modules/auth/auth.service';
 import { asyncHandler } from '../../core/utils/asyncHandler';
 
 jest.mock('../../modules/auth/auth.service');
 jest.mock('../../core/utils/asyncHandler');
+
+const mockedService = service as jest.Mocked<typeof service>;
+const mockedAsyncHandler = asyncHandler as unknown as jest.Mock;
 
 describe('Auth Controller', () => {
   let mockReq: Partial<Request>;
@@ -25,19 +28,19 @@ describe('Auth Controller', () => {
     };
     mockNext = jest.fn();
 
-    (asyncHandler as unknown as jest.Mock).mockImplementation((fn: Function) => fn);
+    mockedAsyncHandler.mockImplementation((fn: Function) => fn);
   });
 
   describe('signupHandler', () => {
     it('should return 201 with user data', async () => {
       mockReq.body = { email: 'test@example.com', password: 'password123' };
-      jest.mocked(service.signup).mockResolvedValue({
+      mockedService.signup.mockResolvedValue({
         user: { id: 'user-1', email: 'test@example.com' },
         accessToken: 'access-123',
         refreshToken: 'refresh-123',
       });
 
-      await controller.signupHandler(mockReq as Request, mockRes as Response, mockNext);
+      await signupHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(201);
       expect(mockRes.json).toHaveBeenCalledWith({
@@ -50,9 +53,9 @@ describe('Auth Controller', () => {
     it('should call next with error on service failure', async () => {
       mockReq.body = { email: 'test@example.com', password: 'password123' };
       const error = new Error('Signup failed');
-      jest.mocked(service.signup).mockRejectedValue(error);
+      mockedService.signup.mockRejectedValue(error);
 
-      await controller.signupHandler(mockReq as Request, mockRes as Response, mockNext);
+      await signupHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledWith(error);
     });
@@ -61,13 +64,13 @@ describe('Auth Controller', () => {
   describe('loginHandler', () => {
     it('should return 200 with user data', async () => {
       mockReq.body = { email: 'test@example.com', password: 'password123' };
-      jest.mocked(service.login).mockResolvedValue({
+      mockedService.login.mockResolvedValue({
         user: { id: 'user-1', email: 'test@example.com' },
         accessToken: 'access-123',
         refreshToken: 'refresh-123',
       });
 
-      await controller.loginHandler(mockReq as Request, mockRes as Response, mockNext);
+      await loginHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
@@ -81,9 +84,9 @@ describe('Auth Controller', () => {
   describe('logoutHandler', () => {
     it('should return 204 on success', async () => {
       mockReq.headers = { authorization: 'Bearer access-token' };
-      jest.mocked(service.logout).mockResolvedValue(undefined);
+      mockedService.logout.mockResolvedValue(undefined);
 
-      await controller.logoutHandler(mockReq as Request, mockRes as Response, mockNext);
+      await logoutHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(204);
       expect(mockRes.send).toHaveBeenCalled();
@@ -93,9 +96,9 @@ describe('Auth Controller', () => {
   describe('meHandler', () => {
     it('should return 200 with user data', async () => {
       mockReq.headers = { authorization: 'Bearer access-token' };
-      jest.mocked(service.me).mockResolvedValue({ id: 'user-1', email: 'test@example.com' });
+      mockedService.me.mockResolvedValue({ id: 'user-1', email: 'test@example.com' });
 
-      await controller.meHandler(mockReq as Request, mockRes as Response, mockNext);
+      await meHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({ id: 'user-1', email: 'test@example.com' });

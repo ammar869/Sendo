@@ -1,10 +1,13 @@
 import { Request, Response } from 'express';
-import * as controller from '../../modules/users/users.controller';
+import { getMeHandler, updateMeHandler, getPublicProfileHandler } from '../../modules/users/users.controller';
 import * as service from '../../modules/users/users.service';
 import { asyncHandler } from '../../core/utils/asyncHandler';
 
 jest.mock('../../modules/users/users.service');
 jest.mock('../../core/utils/asyncHandler');
+
+const mockedService = service as jest.Mocked<typeof service>;
+const mockedAsyncHandler = asyncHandler as unknown as jest.Mock;
 
 describe('Users Controller', () => {
   let mockReq: Partial<Request>;
@@ -26,7 +29,7 @@ describe('Users Controller', () => {
     };
     mockNext = jest.fn();
 
-    (asyncHandler as unknown as jest.Mock).mockImplementation((fn: Function) => fn);
+    mockedAsyncHandler.mockImplementation((fn: Function) => fn);
   });
 
   describe('getMeHandler', () => {
@@ -40,9 +43,9 @@ describe('Users Controller', () => {
         created_at: '2024-01-01T00:00:00Z',
         updated_at: '2024-01-01T00:00:00Z',
       };
-      jest.mocked(service.getMe).mockResolvedValue(profile);
+      mockedService.getMe.mockResolvedValue(profile);
 
-      await controller.getMeHandler(mockReq as Request, mockRes as Response, mockNext);
+      await getMeHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith(profile);
@@ -61,9 +64,9 @@ describe('Users Controller', () => {
         updated_at: '2024-01-02T00:00:00Z',
       };
       mockReq.body = { full_name: 'Updated Name', bio: 'New bio' };
-      jest.mocked(service.updateMe).mockResolvedValue(updatedProfile);
+      mockedService.updateMe.mockResolvedValue(updatedProfile);
 
-      await controller.updateMeHandler(mockReq as Request, mockRes as Response, mockNext);
+      await updateMeHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith(updatedProfile);
@@ -82,9 +85,9 @@ describe('Users Controller', () => {
         updated_at: '2024-01-01T00:00:00Z',
       };
       mockReq.params = { id: 'user-2' };
-      jest.mocked(service.getPublicProfile).mockResolvedValue(profile);
+      mockedService.getPublicProfile.mockResolvedValue(profile);
 
-      await controller.getPublicProfileHandler(mockReq as Request, mockRes as Response, mockNext);
+      await getPublicProfileHandler(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith(profile);

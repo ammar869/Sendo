@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { config as dotenvConfig } from 'dotenv';
+
+dotenvConfig();
 
 const envSchema = z.object({
   SUPABASE_URL: z.string().url(),
