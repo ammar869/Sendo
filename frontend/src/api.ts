@@ -13,16 +13,39 @@ export type Message = {
   conversation_id: string;
   sender_id: string;
   content: string;
+  message_type: 'text' | 'image' | 'file' | 'system';
+  metadata: Record<string, unknown> | null;
   created_at: string;
-  sender?: User;
+  updated_at: string;
+  deleted_at: string | null;
+  sender?: {
+    id: string;
+    email: string | null;
+    full_name: string | null;
+    avatar_url: string | null;
+  };
 };
 
 export type Conversation = {
   id: string;
-  participant_ids: string[];
+  is_group: boolean;
+  name: string | null;
+  avatar_url: string | null;
+  created_by: string;
   created_at: string;
   updated_at: string;
-  last_message?: Message;
+  participants: Array<{
+    id: string;
+    user_id: string;
+    user: {
+      id: string;
+      email: string | null;
+      full_name: string | null;
+      avatar_url: string | null;
+    };
+  }>;
+  last_message: Message | null;
+  unread_count: number;
 };
 
 export type Notification = {
@@ -51,16 +74,32 @@ export type ApiError = {
   status?: number;
 };
 
+type AuthHeaders = {
+  Authorization: string;
+};
+
 class ApiClient {
   private base: string;
+  private token: string | null = null;
 
   constructor(base: string) {
     this.base = base;
   }
 
+  setToken(token: string | null) {
+    this.token = token;
+  }
+
+  private headers(extra?: Record<string, string>): Record<string, string> {
+    const h: Record<string, string> = { 'Content-Type': 'application/json', ...(extra ?? {}) };
+    if (this.token) h['Authorization'] = `Bearer ${this.token}`;
+    return h;
+  }
+
   private async request<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
-    const res = await fetch(typeof input === 'string' ? this.base + input : input.toString(), {
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    const url = typeof input === 'string' ? this.base + input : input.toString();
+    const res = await fetch(url, {
+      headers: this.headers(init?.headers as Record<string, string>),
       ...init,
     });
     const body = (await res.json()) as any;
@@ -87,6 +126,14 @@ class ApiClient {
     return this.request<T>(path, {
       ...init,
       method: 'PUT',
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }
+
+  patch<T>(path: string, body?: unknown, init?: RequestInit) {
+    return this.request<T>(path, {
+      ...init,
+      method: 'PATCH',
       body: body ? JSON.stringify(body) : undefined,
     });
   }
@@ -126,6 +173,22 @@ class ApiClient {
     return this.get<Conversation[]>('/api/messages/conversations');
   }
 
+  getConversation(id: string) {
+    return this.get<Conversation>(`/api/messages/conversations/${id}`);
+  }
+
+  createConversation(data: { participant_ids: string[]; is_group?: boolean; name?: string | null; avatar_url?: string | null }) {
+    return this.post<Conversation>('/api/messages/conversations', data);
+  }
+
+  addParticipants(conversationId: string, participant_ids: string[]) {
+    return this.post(`/api/messages/conversations/${conversationId}/participants`, { participant_ids });
+  }
+
+  leaveConversation(conversationId: string) {
+    return this.post(`/api/messages/conversations/${conversationId}/leave`);
+  }
+
   getMessages(conversationId: string) {
     return this.get<Message[]>(`/api/messages/conversations/${conversationId}/messages`);
   }
@@ -135,6 +198,14 @@ class ApiClient {
       conversation_id: conversationId,
       content,
     });
+  }
+
+  updateMessage(messageId: string, content: string) {
+    return this.patch<Message>(`/api/messages/messages/${messageId}`, { content });
+  }
+
+  deleteMessage(messageId: string) {
+    return this.delete<void>(`/api/messages/messages/${messageId}`);
   }
 
   // Notifications

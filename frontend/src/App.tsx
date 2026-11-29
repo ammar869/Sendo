@@ -1,27 +1,36 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Navbar } from './components/Navbar';
-import { Home } from './pages/Home';
-import { Users } from './pages/Users';
-import { Auth } from './pages/Auth';
-import { Messages } from './pages/Messages';
-import { Notifications } from './pages/Notifications';
-import { Devices } from './pages/Devices';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ChatLayout } from './components/ChatLayout';
+import { Login } from './pages/Login';
+import { Messenger } from './pages/Messenger';
+
+function RequireAuth({ children }: { children: JSX.Element | JSX.Element[] }) {
+  const { isLoading, isAuthenticated } = useAuth();
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function GuestOnly({ children }: { children: JSX.Element }) {
+  const { isLoading, isAuthenticated } = useAuth();
+  if (isLoading) return null;
+  if (isAuthenticated) return <Navigate to="/messenger" replace />;
+  return <>{children}</>;
+}
 
 function App() {
   return (
-    <BrowserRouter>
-      <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', color: '#0f172a', minHeight: '100vh', background: '#f1f5f9' }}>
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/users" element={<Users />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/devices" element={<Devices />} />
-        </Routes>
-      </div>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <ChatLayout>
+          <Routes>
+            <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+            <Route path="/messenger" element={<RequireAuth><Messenger /></RequireAuth>} />
+            <Route path="/" element={<Navigate to="/messenger" replace />} />
+          </Routes>
+        </ChatLayout>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
