@@ -153,11 +153,11 @@ class ApiClient {
 
   // Auth
   signup(data: { email: string; password: string; full_name?: string }) {
-    return this.post<{ user: User; session: any }>('/api/auth/signup', data);
+    return this.post<{ user: User; accessToken: string | null; refreshToken: string | null }>('/api/auth/signup', data);
   }
 
   login(data: { email: string; password: string }) {
-    return this.post<{ user: User; session: any }>('/api/auth/login', data);
+    return this.post<{ user: User; accessToken: string | null; refreshToken: string | null }>('/api/auth/login', data);
   }
 
   logout() {

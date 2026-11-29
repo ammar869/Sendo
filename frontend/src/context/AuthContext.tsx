@@ -40,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const { session } = await api.login({ email, password });
-    const tok = session?.access_token ?? session?.token;
+    const { accessToken } = await api.login({ email, password });
+    const tok = accessToken;
     if (!tok) throw new Error('No token received from server');
     localStorage.setItem(TOKEN_KEY, tok);
     setToken(tok);
@@ -51,8 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signup = async (email: string, password: string, full_name?: string) => {
-    const { session } = await api.signup({ email, password, full_name });
-    const tok = session?.access_token ?? session?.token;
+    const { accessToken } = await api.signup({ email, password, full_name });
+    const tok = accessToken;
     if (!tok) throw new Error('No token received from server');
     localStorage.setItem(TOKEN_KEY, tok);
     setToken(tok);
